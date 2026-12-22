@@ -84,15 +84,17 @@ img.onload=()=>ok=true;
 
 const actx=new (window.AudioContext||window.webkitAudioContext)();
 function sfx(type){
-  if(actx.state==='suspended')actx.resume();
-  const o=actx.createOscillator(),g=actx.createGain();
-  o.connect(g);g.connect(actx.destination);
-  const now=actx.currentTime;
-  if(type==='jmp'){o.type='sine';o.frequency.setValueAtTime(280,now);o.frequency.exponentialRampToValueAtTime(560,now+0.15);g.gain.setValueAtTime(0.15,now);g.gain.exponentialRampToValueAtTime(0.01,now+0.15);o.start(now);o.stop(now+0.15)}
-  else if(type==='dash'){o.type='triangle';o.frequency.setValueAtTime(200,now);o.frequency.exponentialRampToValueAtTime(80,now+0.18);g.gain.setValueAtTime(0.2,now);g.gain.exponentialRampToValueAtTime(0.01,now+0.18);o.start(now);o.stop(now+0.18)}
-  else if(type==='coin'){o.type='sine';o.frequency.setValueAtTime(700,now);o.frequency.setValueAtTime(950,now+0.07);g.gain.setValueAtTime(0.12,now);g.gain.exponentialRampToValueAtTime(0.01,now+0.18);o.start(now);o.stop(now+0.18)}
-  else if(type==='smash'){o.type='sawtooth';o.frequency.setValueAtTime(150,now);o.frequency.exponentialRampToValueAtTime(40,now+0.25);g.gain.setValueAtTime(0.25,now);g.gain.exponentialRampToValueAtTime(0.01,now+0.25);o.start(now);o.stop(now+0.25)}
-  else if(type==='die'){o.type='sawtooth';o.frequency.setValueAtTime(300,now);o.frequency.linearRampToValueAtTime(60,now+0.45);g.gain.setValueAtTime(0.25,now);g.gain.exponentialRampToValueAtTime(0.01,now+0.45);o.start(now);o.stop(now+0.45)}
+  try{
+    if(actx.state==='suspended')actx.resume();
+    const o=actx.createOscillator(),g=actx.createGain();
+    o.connect(g);g.connect(actx.destination);
+    const now=actx.currentTime;
+    if(type==='jmp'){o.type='sine';o.frequency.setValueAtTime(280,now);o.frequency.exponentialRampToValueAtTime(560,now+0.15);g.gain.setValueAtTime(0.15,now);g.gain.exponentialRampToValueAtTime(0.01,now+0.15);o.start(now);o.stop(now+0.15)}
+    else if(type==='dash'){o.type='triangle';o.frequency.setValueAtTime(200,now);o.frequency.exponentialRampToValueAtTime(80,now+0.18);g.gain.setValueAtTime(0.2,now);g.gain.exponentialRampToValueAtTime(0.01,now+0.18);o.start(now);o.stop(now+0.18)}
+    else if(type==='coin'){o.type='sine';o.frequency.setValueAtTime(700,now);o.frequency.setValueAtTime(950,now+0.07);g.gain.setValueAtTime(0.12,now);g.gain.exponentialRampToValueAtTime(0.01,now+0.18);o.start(now);o.stop(now+0.18)}
+    else if(type==='smash'){o.type='sawtooth';o.frequency.setValueAtTime(150,now);o.frequency.exponentialRampToValueAtTime(40,now+0.25);g.gain.setValueAtTime(0.25,now);g.gain.exponentialRampToValueAtTime(0.01,now+0.25);o.start(now);o.stop(now+0.25)}
+    else if(type==='die'){o.type='sawtooth';o.frequency.setValueAtTime(300,now);o.frequency.linearRampToValueAtTime(60,now+0.45);g.gain.setValueAtTime(0.25,now);g.gain.exponentialRampToValueAtTime(0.01,now+0.45);o.start(now);o.stop(now+0.45)}
+  }catch(e){}
 }
 
 let play=false,sc=0,spd=5.5,fr=0,cLv=1,hi=localStorage.getItem('tb_hi')||0;
@@ -182,23 +184,19 @@ function initBg(){
 
 function drawBurakeStatue(bx,by){
   ctx.save();
-  // Cahaya halo lembut di belakang patung
   let halo=ctx.createRadialGradient(bx,by-56,4,bx,by-56,42);
   halo.addColorStop(0,"rgba(255,235,150,.35)");
   halo.addColorStop(1,"rgba(255,215,0,0)");
   ctx.fillStyle=halo;
   ctx.beginPath();ctx.arc(bx,by-56,42,0,Math.PI*2);ctx.fill();
 
-  // Pagar & Tangga Tebing Buntu Burake
   ctx.strokeStyle="rgba(255,215,0,.25)";ctx.lineWidth=1.5;
   ctx.beginPath();ctx.moveTo(bx-28,by+12);ctx.lineTo(bx-14,by);ctx.lineTo(bx+14,by);ctx.lineTo(bx+28,by+12);ctx.stroke();
 
-  // Pedestal / Takhta Patung
   ctx.fillStyle="rgba(255,220,120,.38)";
   ctx.fillRect(bx-12,by-12,24,12);
   ctx.fillRect(bx-8,by-17,16,5);
 
-  // Jubah & Tubuh Patung Yesus Memberkati
   ctx.fillStyle="rgba(255,245,200,.72)";
   ctx.beginPath();
   ctx.moveTo(bx-8,by-17);
@@ -207,4 +205,7 @@ function drawBurakeStatue(bx,by){
   ctx.lineTo(bx+8,by-17);
   ctx.closePath();ctx.fill();
 
-  // Lengan Terentang Memberkati
+  ctx.strokeStyle="rgba(255,245,200,.78)";ctx.lineWidth=4;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(bx-24,by-46);ctx.quadraticCurveTo(bx,by-49,bx+24,by-46);ctx.stroke();
+
+  ctx.fillStyle="rgba(255,245,200,.82)";
