@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>$TOBUFF - Toraja Ledger Runner</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+body{background:#0d0d12;color:#fff;font-family:sans-serif;overflow:hidden;display:flex;justify-content:center;align-items:center;height:100vh}
+#gc{position:relative;width:100%;max-width:480px;height:100vh;max-height:850px;background:#1a1a2e;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;top:15px;left:15px;right:15px;display:flex;justify-content:space-between;pointer-events:none;z-index:5}
+.sb{background:rgba(0,0,0,.68);padding:8px 14px;border-radius:12px;border:1px solid rgba(255,215,0,.45)}
+.sc{font-size:20px;font-weight:700;color:#FFD700}
+.lv{font-size:11px;color:#00FFA3;font-weight:700}
+.scr{position:absolute;inset:0;background:rgba(10,12,20,.9);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:22px;z-index:10}
+.hid{display:none!important}
+h1{font-size:30px;color:#FFD700;margin-bottom:6px}
+.sub{font-size:13px;color:#00FFA3;margin-bottom:16px;font-weight:700}
+.pimg{width:95px;height:110px;object-fit:contain;object-position:bottom;margin-bottom:12px}
+.ins{background:rgba(255,255,255,.08);padding:14px;border-radius:12px;font-size:12.5px;line-height:1.6;color:#ddd;margin-bottom:20px;width:100%}
+.btn{background:linear-gradient(45deg,#FFD700,#FFA500);color:#111;border:none;padding:14px 30px;font-size:17px;font-weight:700;border-radius:30px;cursor:pointer;width:85%;max-width:280px;margin-bottom:10px}
+.bx{background:#000;color:#fff;border:1px solid #444;font-size:14px}
+#tst{position:absolute;top:24%;left:50%;transform:translate(-50%,-50%);background:#00FFA3;color:#000;padding:9px 22px;border-radius:25px;font-weight:900;font-size:14px;opacity:0;transition:opacity .4s;pointer-events:none;z-index:8;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="gc">
+<div id="hud">
+<div class="sb"><div class="lv" id="lvD">LVL 1: TORAJA HIGHLANDS</div><div class="sc" id="scD">0</div></div>
+<div class="sb" style="text-align:right"><div style="font-size:10px;color:#aaa">HIGH SCORE</div><div style="font-size:16px;font-weight:700" id="hiD">0</div></div>
+</div>
+<div id="tst">LEVEL UP!</div>
+<div id="stS" class="scr">
+<h1>$TOBUFF RUNNER</h1>
+<div class="sub">PROTECT THE TORAJA LEDGER</div>
+<img src="1000723189-cutout.png" class="pimg" onerror="this.style.display='none'">
+<div class="ins">☕ Ambil <b>Kopi Toraja</b> (+10) & <b>Prasasti</b> (+50)<br>🗿 Lompati <b>Simbuang Batu</b>, <b>Chart Merah</b> & <b>Ghost Protocol</b><br><br>📱 <b>TAP LAYAR</b> untuk Lompat (Bisa <i>Double Jump</i>!)</div>
+<button class="btn" onclick="startG()">MULAI MAIN</button>
+</div>
+<div id="goS" class="scr hid">
+<h1 style="color:#FF4C4C">ACCESS DENIED!</h1>
+<div class="sub" id="fLv">Tumbang di Level 1</div>
+<div class="ins"><div style="font-size:13px;color:#aaa">SKOR AKHIR</div><div style="font-size:40px;font-weight:700;color:#FFD700;margin:4px 0" id="fSc">0</div><div style="font-size:12px;color:#00FFA3" id="rMsg"></div></div>
+<button class="btn" onclick="startG()">MAIN LAGI</button>
+<button class="btn bx" onclick="shX()">𝕏 Pamer Skor di X</button>
+</div>
+<canvas id="cv"></canvas>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function rsz(){cv.width=document.getElementById('gc').clientWidth;cv.height=document.getElementById('gc').clientHeight}
+window.addEventListener('resize',rsz);rsz();
+const img=new Image();img.src='1000723189-cutout.png';let ok=false;img.onload=()=>ok=true;
+let play=false,sc=0,spd=5.5,fr=0,cLv=1,hi=localStorage.getItem('tb_hi')||0;
+document.getElementById('hiD').innerText=hi;
+const lvs=[{l:1,m:0,n:"LVL 1: TORAJA HIGHLANDS",t:"#1e3c72",b:"#2a5298",s:5.5},{l:2,m:500,n:"LVL 2: SOLANA SURGE",t:"#3a1c71",b:"#d76d77",s:7},{l:3,m:1500,n:"LVL 3: GHOST INVASION",t:"#0f0c29",b:"#302b63",s:8.5},{l:4,m:3000,n:"LVL 4: CONSENSUS ETERNAL",t:"#141E30",b:"#243B55",s:10.5}];
+const gY=()=>cv.height-90;
+const pl={x:60,y:0,w:54,h:64,vy:0,g:.65,jp:-12.8,j:0,mj:2,sh:0,draw(){ctx.save();let b=(play&&this.j===0)?Math.abs(Math.sin(fr*.25))*-5:0,tl=(this.j>0)?Math.max(-.22,Math.min(.22,this.vy*.015)):Math.sin(fr*.25)*.04;ctx.translate(this.x+this.w/2,this.y+this.h/2+b);ctx.rotate(tl);if(this.sh>0||cLv===4){ctx.beginPath();ctx.arc(0,0,42,0,Math.PI*2);ctx.fillStyle=this.sh>0?"rgba(0,255,163,.25)":"rgba(255,215,0,.2)";ctx.fill();ctx.strokeStyle=this.sh>0?"#00FFA3":"#FFD700";ctx.lineWidth=2.5;ctx.stroke()}if(ok){ctx.drawImage(img,-42,-122+this.h/2+4,76,122)}else{ctx.fillStyle="#6B4423";ctx.fillRect(-18,-10,36,38);ctx.fillStyle="#EAE0D5";ctx.fillRect(-14,-28,28,22)}ctx.restore()},upd(){this.vy+=this.g;this.y+=this.vy;if(this.y+this.h>=gY()){this.y=gY()-this.h;this.vy=0;this.j=0}if(this.sh>0)this.sh--},jmp(){if(this.j<this.mj){this.vy=this.jp;this.j++}}};
+let bgH=[];function initBg(){bgH=[];for(let i=0;i<4;i++)bgH.push({x:i*230,s:.75+Math.random()*.25})}
+function dCliffs(){ctx.fillStyle="rgba(10,12,22,.38)";ctx.beginPath();ctx.moveTo(0,gY());ctx.lineTo(0,gY()-185);ctx.lineTo(130,gY()-225);ctx.lineTo(260,gY()-175);ctx.lineTo(390,gY()-245);ctx.lineTo(cv.width,gY()-190);ctx.lineTo(cv.width,gY());ctx.closePath();ctx.fill();ctx.fillStyle="rgba(255,215,0,.14)";ctx.fillRect(65,gY()-155,55,4);for(let t=72;t<=110;t+=10)ctx.fillRect(t,gY()-172,5,16)}
+function dTong(x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle="rgba(15,15,25,.68)";ctx.fillRect(-30,-50,60,50);ctx.fillRect(-20,-80,40,30);ctx.fillRect(-3,-105,6,105);ctx.strokeStyle="rgba(255,215,0,.28)";ctx.lineWidth=2;for(let h=-85;h<=-35;h+=12){ctx.beginPath();ctx.arc(0,h,8,.1*Math.PI,.9*Math.PI);ctx.stroke()}ctx.beginPath();ctx.moveTo(-58,-118);ctx.quadraticCurveTo(0,-75,58,-118);ctx.lineTo(42,-75);ctx.lineTo(-42,-75);ctx.closePath();ctx.fill();ctx.restore()}
+let obs=[],col=[],prt=[];
+function spw(){if(fr%Math.max(55,Math.floor(110-spd*4))===0){let r=Math.random(),tp='sim';if(cLv>=3&&r>.5)tp='gho';else if(cLv>=2&&r>.45)tp='chr';obs.push({x:cv.width+20,y:gY()-(tp==='sim'?44:tp==='gho'?42:34),w:28,h:tp==='sim'?44:tp==='gho'?42:34,tp})}if(fr%75===0)col.push({x:cv.width+20,y:gY()-55-Math.random()*75,r:13,tp:Math.random()>.75?'st':'cf'})}
+function mkP(x,y,c){for(let i=0;i<8;i++)prt.push({x,y,vx:(Math.random()-.5)*6,vy:(Math.random()-.5)*6,l:20,c})}
+function tst(t){const e=document.getElementById('tst');e.innerText=t;e.style.opacity=1;setTimeout(()=>e.style.opacity=0,2200)}
+function chkLv(){for(let i=lvs.length-1;i>=0;i--){if(sc>=lvs[i].m){if(cLv!==lvs[i].l){cLv=lvs[i].l;spd=lvs[i].s;document.getElementById('lvD').innerText=lvs[i].n;tst("🔥 "+lvs[i].n)}break}}}
+function loop(){const ld=lvs[cLv-1];let g=ctx.createLinearGradient(0,0,0,cv.height);g.addColorStop(0,ld.t);g.addColorStop(1,ld.b);ctx.fillStyle=g;ctx.fillRect(0,0,cv.width,cv.height);dCliffs();bgH.forEach(h=>{if(play)h.x-=spd*.35;if(h.x<-120)h.x=cv.width+110;dTong(h.x,gY(),h.s)});ctx.fillStyle="#14141E";ctx.fillRect(0,gY(),cv.width,cv.height-gY());ctx.fillStyle="#B22222";ctx.fillRect(0,gY(),cv.width,6);ctx.fillStyle="#FFD700";for(let gx=-(fr*spd%24);gx<cv.width;gx+=24)ctx.fillRect(gx,gY()+2,12,2);if(play){fr++;if(fr%6===0){sc++;document.getElementById('scD').innerText=sc;chkLv()}spw();pl.upd()}pl.draw();for(let i=col.length-1;i>=0;i--){let c=col[i];if(play)c.x-=spd;ctx.save();ctx.translate(c.x,c.y);if(c.tp==='cf'){ctx.fillStyle="#D2691E";ctx.fillRect(-10,-10,20,22);ctx.fillStyle="#FFF";ctx.fillRect(-11,-12,22,4)}else{ctx.fillStyle="#00E5FF";ctx.fillRect(-10,-14,20,28);ctx.strokeStyle="#FFF";ctx.strokeRect(-6,-10,12,20)}ctx.restore();if(play&&pl.x<c.x+c.r&&pl.x+pl.w>c.x-c.r&&pl.y<c.y+c.r&&pl.y+pl.h>c.y-c.r){if(c.tp==='cf'){sc+=10;mkP(c.x,c.y,"#FFA500")}else{sc+=50;pl.sh=240;mkP(c.x,c.y,"#00E5FF");tst("🛡️ ZK-SHIELD AKTIF! (+50)")}document.getElementById('scD').innerText=sc;col.splice(i,1);continue}if(c.x<-30)col.splice(i,1)}for(let i=obs.length-1;i>=0;i--){let o=obs[i];if(play)o.x-=spd;ctx.save();ctx.translate(o.x,o.y);if(o.tp==='sim'){ctx.fillStyle="#7D8491";ctx.beginPath();ctx.moveTo(4,o.h);ctx.lineTo(7,6);ctx.quadraticCurveTo(14,-2,21,6);ctx.lineTo(24,o.h);ctx.closePath();ctx.fill();ctx.strokeStyle="#4A5058";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(12,12);ctx.lineTo(12,34);ctx.moveTo(17,18);ctx.lineTo(17,38);ctx.stroke()}else if(o.tp==='chr'){ctx.fillStyle="#FF3B30";ctx.fillRect(11,-8,6,o.h+12);ctx.fillRect(3,4,22,o.h-8)}else{ctx.fillStyle="#0A0A0A";ctx.strokeStyle="#FF2A55";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(4,o.h);ctx.quadraticCurveTo(0,15,14,0);ctx.quadraticCurveTo(28,15,24,o.h);ctx.fill();ctx.stroke()}ctx.restore();let p=8;if(play&&pl.x+p<o.x+o.w-p&&pl.x+pl.w-p>o.x+p&&pl.y+p<o.y+o.h-p&&pl.y+pl.h-p>o.y+p){if(pl.sh>0){mkP(o.x,o.y,"#00FFA3");obs.splice(i,1);sc+=25}else{gOver()}}if(o.x<-50)obs.splice(i,1)}for(let i=prt.length-1;i>=0;i--){let p=prt[i];p.x+=p.vx;p.y+=p.vy;p.l--;ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,4,4);if(p.l<=0)prt.splice(i,1)}requestAnimationFrame(loop)}
+function startG(){document.getElementById('stS').classList.add('hid');document.getElementById('goS').classList.add('hid');sc=0;cLv=1;spd=lvs[0].s;fr=0;obs=[];col=[];prt=[];pl.y=gY()-pl.h;pl.vy=0;pl.sh=0;document.getElementById('scD').innerText="0";document.getElementById('lvD').innerText=lvs[0].n;initBg();play=true}
+function gOver(){play=false;document.getElementById('goS').classList.remove('hid');document.getElementById('fSc').innerText=sc;document.getElementById('fLv').innerText="Bertahan hingga "+lvs[cLv-1].n;if(sc>hi){hi=sc;localStorage.setItem('tb_hi',hi);document.getElementById('hiD').innerText=hi;document.getElementById('rMsg').innerText="🎉 REKOR BARU TERCIPTA!"}else{document.getElementById('rMsg').innerText="Rekor Terbaikmu: "+hi}}
+function shX(){const t=encodeURIComponent(`I just scored ${sc} pts and reached ${lvs[cLv-1].n} in $TOBUFF Toraja Ledger Runner! 🐃☕\n\nCan you protect the Toraja ledger from Ghost Protocol? #TOBUFF #Solana #Memecoin`);window.open(`https://twitter.com{t}`,'_blank')}
+window.addEventListener('touchstart',e=>{if(e.target.tagName!=='BUTTON'){e.preventDefault();if(play)pl.jmp()}},{passive:false});
+window.addEventListener('mousedown',e=>{if(e.target.tagName!=='BUTTON'&&play)pl.jmp()});
+window.addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='ArrowUp')&&play)pl.jmp()});
+initBg();pl.y=gY()-pl.h;loop();
+</script>
+</body>
+</html>
